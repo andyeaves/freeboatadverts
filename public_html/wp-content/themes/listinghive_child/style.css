@@ -91,3 +91,353 @@ This is the child theme for ListingHive theme, generated with Generate Child The
     opacity: .6;
     margin-bottom: -2px;
 }
+
+/* ===== Ported from FreeGunAds 2026-11-26: mobile header/menu, sidebar under ads on phones, Sort By, search box, category list + chips, Reset filters, Search Alert button, favourites, details box ===== */
+/* ── Mobile header: the word "Menu" instead of three lines ─────────────── */
+@media only screen and (max-width: 74.99em) {
+    .site-header .header-navbar__burger:not(:last-child) {
+        margin-right: 8px;
+    }
+    .site-header .header-navbar__burger > a,
+    .site-header .header-navbar__burger > a:hover {
+        height: 38px;
+        padding: 0 9px;
+        border-radius: 4px;
+        background: #072456;
+        color: #fff !important;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1;
+    }
+    .site-header .header-navbar__burger > a i {
+        display: none;
+    }
+    .site-header .header-navbar__burger > a::before {
+        content: "Menu";
+        color: #fff;
+    }
+}
+
+/* Mobile menu: the account links are always open, no arrow to find. */
+.header-navbar__burger ul li.menu-item--user-account::after {
+    display: none;
+}
+.header-navbar__burger ul li.menu-item--user-account > ul {
+    display: block !important;
+}
+
+/* ── Task 3a: Push sidebar below listings on mobile ────────────────────────
+   HivePress places the sidebar (order:10 in template) before the content
+   (order:20) in HTML. On mobile the .hp-row flexbox wraps them both to
+   full width, so the sidebar (with the "List yours for free!" widget)
+   appears above the results. CSS order reverses that stacking without
+   touching any PHP template files. */
+@media only screen and (max-width: 47.99em) {
+    .hp-page__content {
+        order: 1;
+    }
+    .hp-page__sidebar {
+        order: 2;
+    }
+}
+
+/* ── Task 3b: Larger tap target for Sort By on mobile ──────────────────────
+   HivePress renders the sort field as a Select2 widget with data-style=
+   "inline". The default rendered height can be below 44 px on mobile,
+   making it hard to tap. This brings it up to the WCAG 2.5.5 minimum. */
+@media only screen and (max-width: 47.99em) {
+    .hp-form--listing-sort .select2-container--default .select2-selection--single {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+    }
+    .hp-form--listing-sort .select2-selection__rendered {
+        padding: 0.5rem 2.25rem 0.5rem 0.75rem !important;
+        line-height: 1.4;
+    }
+    .hp-form--listing-sort .select2-selection__arrow {
+        height: 44px !important;
+        top: 0 !important;
+    }
+    /* Full-width sort box. Select2 sizes itself to the shortest option
+       ("Date"), so force the form, field and widget to fill the row. */
+    .hp-form--listing-sort {
+        width: 100%;
+    }
+    .hp-form--listing-sort .hp-form__field {
+        width: 100%;
+    }
+    .hp-form--listing-sort .select2-container {
+        flex: 1;
+        width: auto !important;
+    }
+}
+
+/* ── Task 1 (support): native datalist autocomplete ────────────────────────
+   The browser renders <datalist> suggestions natively — no extra CSS needed.
+   This rule just ensures the search input doesn't show a browser-default
+   autocomplete dropdown on top of our datalist suggestions. */
+.hp-form--listing-search input[name="s"] {
+    autocomplete: off;
+}
+
+/* ── Category chips, filter reset and search alert button ────────────────
+   Markup from fga_category_chips_html() and the listings_view_page filter
+   in functions.php. Chips swipe sideways on mobile and wrap on desktop. */
+.fga-cats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 1rem 0;
+}
+.fga-cat {
+    display: inline-flex;
+    align-items: center;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid #043380;
+    border-radius: 999px;
+    background: #fff;
+    color: #043380;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+}
+.fga-cat:hover,
+.fga-cat:focus {
+    background: #e8edf7;
+    color: #043380;
+}
+.fga-cat.is-active {
+    background: #043380;
+    color: #fff;
+}
+@media only screen and (max-width: 47.99em) {
+    .fga-cats {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin: 0.75rem -1rem;
+        padding: 0 1rem 4px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        /* Fade the right edge so it's obvious the row scrolls. */
+        -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+        mask-image: linear-gradient(to right, #000 85%, transparent);
+    }
+    .fga-cats::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.hp-form--listing-filter .hp-form__footer .fga-filter-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 0.75rem;
+    color: #555;
+    text-decoration: underline;
+}
+
+/* Red "Set Search Alert" button, both above results and in the Filter panel. */
+.hp-page__topbar .fga-alert-btn,
+.hp-form--listing-filter .hp-form__footer a[href="#user_login_modal"],
+.hp-form--listing-filter .hp-form__footer a[data-component="toggle"] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid #c62828;
+    border-radius: 4px;
+    background: #c62828;
+    color: #fff !important;
+    font-weight: 700;
+    text-decoration: none;
+}
+.hp-form--listing-filter .hp-form__footer a[href="#user_login_modal"],
+.hp-form--listing-filter .hp-form__footer a[data-component="toggle"] {
+    margin-top: 0.75rem;
+}
+.hp-page__topbar .fga-alert-btn .hp-icon,
+.hp-form--listing-filter .hp-form__footer a .hp-icon {
+    margin: 0;
+}
+/* Alert already set: outline style, caption becomes "Delete Search Alert". */
+.hp-page__topbar .fga-alert-btn[data-state="active"],
+.hp-form--listing-filter .hp-form__footer a[data-state="active"] {
+    background: #fff;
+    color: #c62828 !important;
+}
+@media only screen and (max-width: 47.99em) {
+    .hp-page__topbar .fga-alert-btn {
+        width: 100%;
+        margin: 0.75rem 0;
+    }
+}
+
+/* Homepage category list: icon, name, "View All". */
+.fga-catlist {
+    margin: 1rem 0;
+    background: #fff;
+}
+.fga-catlist__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e5e5;
+    color: #222;
+    text-decoration: none;
+}
+.fga-catlist__row:hover .fga-catlist__name,
+.fga-catlist__row:focus .fga-catlist__name {
+    color: #043380;
+}
+/* iPhone "tinted" app-icon style: pale blue rounded square, navy glyph. */
+.fga-catlist__icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: #e6ecf6;
+    color: #043380;
+    font-size: 16px;
+}
+.fga-catlist__icon svg {
+    width: 32px;
+    height: 16px;
+}
+.fga-catlist__name {
+    flex: 1;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+.fga-catlist__all {
+    color: #043380;
+    font-size: 14px;
+    font-weight: 700;
+}
+.fga-catlist__row--extra {
+    display: none;
+}
+.fga-catlist.is-open .fga-catlist__row--extra {
+    display: flex;
+}
+.fga-catlist__toggle,
+.fga-catlist__toggle:hover,
+.fga-catlist__toggle:focus {
+    display: block;
+    width: 100%;
+    padding: 10px 0 2px;
+    border: 0;
+    background: none;
+    color: #222;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.fga-catlist__toggle span::after {
+    content: " \25BE";
+}
+.fga-catlist.is-open .fga-catlist__toggle span {
+    font-size: 0;
+}
+.fga-catlist.is-open .fga-catlist__toggle span::after {
+    content: "Show less \25B4";
+    font-size: 15px;
+}
+@media only screen and (min-width: 48em) {
+    .fga-catlist {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        column-gap: 2rem;
+    }
+    /* Desktop shows everything; no need for "Show all". */
+    .fga-catlist__row--extra {
+        display: flex;
+    }
+    .fga-catlist__toggle {
+        display: none !important;
+    }
+}
+
+/* ── Compact search box and Filter button on mobile ──────────────────────
+   Keyword field and Search button share one 40px row (was two stacked
+   ~50px rows), and the Filter button drops from "large" to 40px.
+   Prefixed with .hp-page__header because the parent theme's stylesheet
+   loads after this one, so equal-specificity rules would lose. */
+@media only screen and (max-width: 47.99em) {
+    .hp-page__header .hp-form--listing-search {
+        flex-direction: row;
+        align-items: center;
+        padding: 4px;
+    }
+    .hp-page__header .hp-form--listing-search .hp-form__fields,
+    .hp-page__header .hp-form--listing-search .hp-form__fields:not(:last-child) {
+        flex: 1;
+        min-width: 0;
+        margin: 0 4px 0 0;
+    }
+    .hp-page__header .hp-form--listing-search .hp-form__field,
+    .hp-page__header .hp-form--listing-search .hp-form__field:not(:last-child) {
+        margin: 0;
+    }
+    .hp-page__header .hp-form--listing-search .hp-form__field input[type='search'] {
+        height: 40px;
+        line-height: 40px;
+        font-size: 16px; /* 16px stops iOS zooming in on focus. */
+    }
+    .hp-page__header .hp-form--listing-search .hp-form__footer {
+        margin: 0;
+    }
+    .hp-page__header .hp-form--listing-search .hp-form__button,
+    .hp-page__header .hp-form--listing-search .hp-form__button:not(:last-child) {
+        width: auto;
+        height: 40px;
+        margin: 0;
+        padding: 0 16px;
+        font-size: 16px;
+    }
+    .hp-page__header .hp-button--listing-filter.button--large {
+        height: 40px;
+        padding: 0 16px;
+        font-size: 15px;
+    }
+    .hp-page .hp-page__header:not(:last-child) {
+        margin-bottom: 1.5rem; /* theme default 4rem left a big gap above the results */
+    }
+}
+
+/* Favourite heart: grey unless actually favourited. On phones a tap leaves
+   the link in :hover/:focus, so after un-favouriting it stayed orange. */
+.hp-listing__action--favorite:not([data-state=active]):hover i,
+.hp-listing__action--favorite:not([data-state=active]):focus i {
+    color: rgba(7, 36, 86, 0.25);
+}
+@media (hover: hover) {
+    .hp-listing__action--favorite:not([data-state=active]):hover i {
+        color: #ff5a5f;
+    }
+}
+@media (hover: none) {
+    .hp-listing__action--favorite:hover,
+    .hp-listing__action--favorite:focus {
+        color: inherit;
+    }
+}
+
+/* Phones: the ad's details box (seller type, price, phone,
+   email) was 19.2px, bigger than the description. */
+@media (max-width: 767px) {
+    .hp-listing--view-page ~ * .hp-listing__attributes--primary .hp-listing__attribute,
+    .hp-page__sidebar .hp-listing__attributes--primary .hp-listing__attribute,
+    [data-block="listing_attributes_primary"] .hp-listing__attribute {
+        font-size: 16px;
+    }
+}

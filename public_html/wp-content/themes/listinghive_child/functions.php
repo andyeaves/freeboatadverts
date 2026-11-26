@@ -401,3 +401,189 @@ add_action( 'pre_get_posts', function( $query ) {
     ];
     $query->set( 'meta_query', $meta_query );
 } );
+
+// -----------------------------------------------------------------------
+// Search box: category names suggested as you type (picking one goes
+// straight to that category), filters submit on change (js/ux-enhancements.js,
+// printed inline so the minifier never touches it), and a REST endpoint
+// with matching ad titles. Ported from FreeGunAds.
+// -----------------------------------------------------------------------
+add_action( 'wp_footer', function() {
+    $cats = [];
+    foreach ( (array) get_terms( [ 'taxonomy' => 'hp_listing_category', 'hide_empty' => false, 'orderby' => 'name' ] ) as $t ) {
+        if ( 0 === stripos( $t->name, 'z - Other' ) ) {
+            continue;
+        }
+        $url    = get_term_link( $t, 'hp_listing_category' );
+        $cats[] = [ 'id' => $t->term_id, 'name' => html_entity_decode( $t->name, ENT_QUOTES ), 'url' => is_wp_error( $url ) ? '' : $url ];
+    }
+    echo '<script>var fgaCategories=' . wp_json_encode( $cats ) . ';</script>';
+}, 9998 );
+add_action( 'wp_footer', function() {
+    $js = file_get_contents( get_stylesheet_directory() . '/js/ux-enhancements.js' );
+    if ( $js ) {
+        echo '<script id="fga-ux-enhancements">' . $js . '</script>';
+    }
+}, 9999 );
+add_action( 'rest_api_init', function() {
+    register_rest_route( 'custom/v1', '/search-suggest', [
+        'methods'             => 'GET',
+        'permission_callback' => '__return_true',
+        'args'                => [
+            's'        => [ 'required' => true, 'sanitize_callback' => 'sanitize_text_field' ],
+            'per_page' => [ 'default' => 7, 'sanitize_callback' => 'absint' ],
+        ],
+        'callback'            => function( WP_REST_Request $request ) {
+            global $wpdb;
+            $rows = $wpdb->get_results( $wpdb->prepare(
+                "SELECT ID, post_title FROM {$wpdb->posts} WHERE post_type='hp_listing' AND post_status='publish' AND post_title LIKE %s ORDER BY post_title ASC LIMIT %d",
+                '%' . $wpdb->esc_like( $request->get_param( 's' ) ) . '%',
+                min( $request->get_param( 'per_page' ), 10 )
+            ) );
+            return rest_ensure_response( array_map( function( $r ) {
+                return [ 'title' => $r->post_title, 'url' => get_permalink( (int) $r->ID ) ];
+            }, $rows ) );
+        },
+    ] );
+} );
+
+// -----------------------------------------------------------------------
+// Homepage category list (icon, name, "View All"; five rows then "Show all"
+// on phones) and, everywhere else, a swipeable row of category chips.
+// Reset filters link in the Filter panel; a visible "Set Search Alert"
+// button above filtered results. Styles in style.css. Ported from FreeGunAds.
+// -----------------------------------------------------------------------
+function fba_category_icon( $id ) {
+    $sail = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M11 2v13H4.5zM12.5 4.5c3.5 2.6 5.6 6.2 6 10.5h-6zM2 16.5h20l-2.6 3.3c-.3.4-.8.7-1.3.7H5.9c-.5 0-1-.3-1.3-.7z"/></svg>';
+    $cat  = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M11.2 2v12.5H5zM12.6 4.4c3.2 2.4 5 5.9 5.4 10.1h-5.4zM2 16h8.5v1.3L9 20.5H4.4zM13.5 16H22l-2.4 4.5H15l-1.5-3.2z"/><path d="M8 16.5h8v1.2H8z"/></svg>';
+    $boat = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 8h7l3 4H5.5zM2 13h20l-2.8 5.2c-.3.5-.8.8-1.4.8H5.6c-.6 0-1.1-.3-1.4-.8z"/><path d="M8.5 9.3h2v1.8h-2zM11.6 9.3h1.8l1.2 1.8h-3z" fill="#fff"/></svg>';
+    if ( in_array( $id, [ 26 ], true ) ) {
+        return $sail;
+    }
+    if ( 58 === $id ) {
+        return $cat;
+    }
+    if ( in_array( $id, [ 20, 33 ], true ) ) {
+        return $boat;
+    }
+    $fa = [ 14 => 'ship', 45 => 'cogs', 13 => 'anchor', 34 => 'life-ring', 777 => 'tools' ];
+    return '<i class="fas fa-' . ( $fa[ $id ] ?? 'tag' ) . '" aria-hidden="true"></i>';
+}
+
+function fba_category_chips_html() {
+    // Category id => label, in display order (some are subcategories people look for most).
+    $chips = [
+        26  => 'Sailing Yachts',
+        20  => 'Motor Boats',
+        58  => 'Catamarans',
+        33  => 'Other Boats',
+        777 => 'Project Boats',
+        14  => 'Commercial',
+        45  => 'Engines',
+        13  => 'Parts & Gear',
+        34  => 'Other Marine',
+    ];
+    $current = is_tax( 'hp_listing_category' ) ? get_queried_object_id() : absint( $_GET['_category'] ?? 0 );
+    if ( $current && ! isset( $chips[ $current ] ) ) {
+        foreach ( get_ancestors( $current, 'hp_listing_category', 'taxonomy' ) as $a ) {
+            if ( isset( $chips[ $a ] ) ) {
+                $current = $a;
+                break;
+            }
+        }
+    }
+    $keyword  = sanitize_text_field( wp_unslash( $_GET['s'] ?? '' ) );
+    $chip_url = function( $id ) use ( $keyword ) {
+        if ( '' === $keyword ) {
+            $link = get_term_link( (int) $id, 'hp_listing_category' );
+            if ( ! is_wp_error( $link ) ) {
+                return $link;
+            }
+        }
+        return add_query_arg( [ '_category' => $id, 's' => rawurlencode( $keyword ), 'post_type' => 'hp_listing' ], home_url( '/' ) );
+    };
+    $has_wanted = function_exists( 'fga_wanted_term_id' ) && fga_wanted_term_id();
+
+    if ( ! $current && '' === $keyword && is_front_page() ) {
+        $rows = '';
+        $i    = 0;
+        foreach ( $chips as $id => $label ) {
+            $rows .= '<a class="fga-catlist__row' . ( $i++ >= 5 ? ' fga-catlist__row--extra' : '' ) . '" href="' . esc_url( $chip_url( $id ) ) . '">'
+                . '<span class="fga-catlist__icon">' . fba_category_icon( $id ) . '</span>'
+                . '<span class="fga-catlist__name">' . esc_html( $label ) . '</span>'
+                . '<span class="fga-catlist__all">View All</span></a>';
+        }
+        if ( $has_wanted ) {
+            $rows .= '<a class="fga-catlist__row fga-catlist__row--wanted" href="' . esc_url( fga_wanted_browse_url() ) . '">'
+                . '<span class="fga-catlist__icon">' . ( function_exists( 'fga_wanted_star' ) ? fga_wanted_star( 22 ) : '' ) . '</span>'
+                . '<span class="fga-catlist__name">Wanted</span><span class="fga-catlist__all">View All</span></a>';
+        }
+        return '<nav class="fga-catlist" aria-label="Categories">' . $rows
+            . '<button type="button" class="fga-catlist__toggle" onclick="this.parentNode.classList.toggle(\'is-open\')"><span>Show all</span></button></nav>';
+    }
+
+    $html = '<nav class="fga-cats" aria-label="Categories"><a class="fga-cat' . ( $current || '' !== $keyword ? '' : ' is-active' ) . '" href="' . esc_url( home_url( '/' ) ) . '">All</a>';
+    foreach ( $chips as $id => $label ) {
+        $html .= '<a class="fga-cat' . ( $current === $id ? ' is-active' : '' ) . '" href="' . esc_url( $chip_url( $id ) ) . '">' . esc_html( $label ) . '</a>';
+    }
+    if ( $has_wanted ) {
+        $html .= '<a class="fga-cat' . ( $current === fga_wanted_term_id() ? ' is-active' : '' ) . '" href="' . esc_url( fga_wanted_browse_url() ) . '">' . ( function_exists( 'fga_wanted_star' ) ? fga_wanted_star( 15 ) : '' ) . ' Wanted</a>';
+    }
+    return $html . '</nav>';
+}
+
+add_filter( 'hivepress/v1/templates/listings_view_page', function( $args ) {
+    $filtered = ! empty( $_GET['_category'] ) || ( isset( $_GET['s'] ) && '' !== $_GET['s'] );
+    $blocks   = [
+        'page_header'         => [ 'blocks' => [ 'fga_category_chips' => [ 'type' => 'content', 'content' => fba_category_chips_html(), '_order' => 15 ] ] ],
+        'listing_filter_form' => [
+            'footer' => [
+                'fga_filter_reset' => [
+                    'type'    => 'content',
+                    'content' => '<a class="fga-filter-reset" href="' . esc_url( home_url( '/' ) ) . '"><i class="hp-icon fas fa-undo"></i><span>Reset filters</span></a>',
+                    '_order'  => 20,
+                ],
+            ],
+        ],
+    ];
+    if ( $filtered ) {
+        $blocks['page_topbar'] = [ 'blocks' => [ 'fga_search_alert' => [ 'type' => 'search_alert_toggle', 'attributes' => [ 'class' => [ 'fga-alert-btn' ] ], '_order' => 15 ] ] ];
+    }
+    return \HivePress\Helpers\merge_trees( $args, [ 'blocks' => $blocks ] );
+}, 20 );
+
+// -----------------------------------------------------------------------
+// SEO: homepage text under the ads (the homepage is a listings archive with
+// no words of its own for Google). Category pages don't get it.
+// -----------------------------------------------------------------------
+add_filter( 'hivepress/v1/templates/listings_view_page', function( $args ) {
+    if ( ! is_front_page() || is_tax() || ! empty( $_GET['s'] ) || ! empty( $_GET['_category'] ) ) {
+        return $args;
+    }
+    $link = function( $id, $text ) {
+        $u = get_term_link( $id, 'hp_listing_category' );
+        return is_wp_error( $u ) ? '' : '<li><a href="' . esc_url( $u ) . '">' . esc_html( $text ) . '</a></li>';
+    };
+    $copy = '<section class="hp-page__seo-copy" style="padding:2rem 0 1rem;border-top:1px solid #eee;margin-top:1.5rem;">'
+        . '<h1>Buy &amp; Sell Boats Free</h1>'
+        . '<p>FreeBoatAdverts is a free classifieds site for used boats, yachts and marine gear. Private owners, brokers and dealers list sailing yachts, catamarans, motor boats, project boats, marine engines and parts, with buyers and sellers from around the world. Listing is free: no listing fee and no commission.</p>'
+        . '<h2>Popular Categories</h2><ul style="columns:2;list-style:none;padding:0;">'
+        . $link( 26, 'Used Sailing Yachts' ) . $link( 60, 'Monohull Sailing Yachts' ) . $link( 58, 'Sailing Catamarans' ) . $link( 20, 'Motor Boats' )
+        . $link( 36, 'Cabin Cruisers' ) . $link( 48, 'Fishing Boats' ) . $link( 17, 'RIBs' ) . $link( 777, 'Project Boats' )
+        . $link( 14, 'Commercial Vessels' ) . $link( 45, 'Marine Engines' ) . $link( 13, 'Boat Parts & Equipment' ) . $link( 786, 'Wanted Ads' )
+        . '</ul>'
+        . '<h2>Why Use FreeBoatAdverts?</h2><ul>'
+        . '<li><strong>Free to list</strong> &#8212; no listing fees and no commission</li>'
+        . '<li><strong>Worldwide</strong> &#8212; boats for sale across the UK, Europe, the Americas and beyond, with prices in £, $ or €</li>'
+        . '<li><strong>Simple and fast</strong> &#8212; post your boat with photos in a few minutes</li>'
+        . '<li><strong>Search alerts</strong> &#8212; get an email when a boat matching your search is listed</li>'
+        . '<li><strong>Wanted ads</strong> &#8212; tell sellers what you are looking for, and owners of matching boats get an email</li>'
+        . '</ul>'
+        . '<h2>Frequently Asked Questions</h2>'
+        . '<h3>Is it really free to sell my boat?</h3><p>Yes. Listing a boat, engine or marine equipment is free, with no commission when it sells.</p>'
+        . '<h3>How do I buy a boat safely?</h3><p>View the boat in person or send a surveyor, check the ownership papers and hull ID match the seller, and never send money for a boat you have not seen to someone you have not met.</p>'
+        . '<h3>How do I set a search alert?</h3><p>Search or filter for the kind of boat you want, then press &#8220;Set Search Alert&#8221;. We email you when a matching boat is listed.</p>'
+        . '</section>';
+    $args['blocks']['page_container']['blocks']['page_columns']['blocks']['page_content']['blocks']['seo_footer'] = [ 'type' => 'content', 'content' => $copy, '_order' => 30 ];
+    return $args;
+} );
