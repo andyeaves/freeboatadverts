@@ -9,3 +9,85 @@ This is the child theme for ListingHive theme, generated with Generate Child The
 
 (optional values you can add: Theme URI, Author URI, License, License URI, Tags, Text Domain)
 */
+/* Share buttons on ad pages (ported from FreeGunAds 2026-11-26) */
+/* ── Share buttons on listing pages ───────────────────────────────────── */
+.fga-share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    margin-top: 0.75rem;
+}
+.fga-share__btn,
+.fga-share__btn:hover,
+.fga-share__btn:focus {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid #147d71;
+    border-radius: 4px;
+    background: #fff;
+    color: #147d71;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+.fga-share__btn--wa,
+.fga-share__btn--wa:hover,
+.fga-share__btn--wa:focus {
+    border-color: #25d366;
+    background: #25d366;
+    color: #fff;
+}
+.fga-share__btn--tg,
+.fga-share__btn--tg:hover,
+.fga-share__btn--tg:focus {
+    border-color: #229ed9;
+    background: #229ed9;
+    color: #fff;
+}
+.fga-share__btn i {
+    font-size: 18px;
+}
+/* Three across on phones: tighter buttons so the labels still fit at 360px. */
+@media only screen and (max-width: 47.99em) {
+    .fga-share {
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+    .fga-share__btn,
+    .fga-share__btn:hover,
+    .fga-share__btn:focus {
+        gap: 5px;
+        height: 36px;
+        padding: 0 6px;
+        min-width: 0;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+    .fga-share__btn svg,
+    .fga-share__btn i {
+        width: 16px;
+        font-size: 15px;
+    }
+}
+
+/* "Share this ad" title over the share buttons (own row, buttons stay 3 across). */
+.fga-share,
+.fga-share:is(*) {
+    flex-wrap: wrap;
+}
+.fga-share__title {
+    flex: 0 0 100%;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    opacity: .6;
+    margin-bottom: -2px;
+}
