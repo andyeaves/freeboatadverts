@@ -1,0 +1,26 @@
+# Track only FreeBoatAdverts' own custom code. WordPress core, other plugins,
+# uploads, caches, logs, wp-config.php and data stay out.
+/*
+!/.gitignore
+!/README.md
+
+!/public_html/
+/public_html/*
+!/public_html/wp-content/
+/public_html/wp-content/*
+
+!/public_html/wp-content/mu-plugins/
+!/public_html/wp-content/themes/
+/public_html/wp-content/themes/*
+!/public_html/wp-content/themes/listinghive_child/
+!/public_html/wp-content/plugins/
+/public_html/wp-content/plugins/*
+!/public_html/wp-content/plugins/hivepress-new-listing-alert/
+
+!/private/
+/private/*
+!/private/fba-review/
+!/private/articles/
+/private/fba-review/runs/
+/private/fba-review/logs/
+/private/fba-review/photo.lock

@@ -1,0 +1,9 @@
+/*
+Theme Name:     ListingHive_child
+Template:       listinghive
+
+This is the child theme for ListingHive theme, generated with Generate Child Theme plugin by catchthemes.
+
+Right to Left text support.
+*/
+@import url("../twentyseventeen/rtl.css");
