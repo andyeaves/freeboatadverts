@@ -154,7 +154,7 @@ function sdf_log_lines_since( $file, $since ) {
  * FreeGunAds: Google Search clicks, refreshed every 6 hours by WP-Cron into an option,
  * so the feed never waits on Google. Search Console data runs ~2 days behind.
  * ------------------------------------------------------------------- */
-if ( file_exists( SDF_GSC_FILE ) && false !== strpos( home_url(), 'freegunads.co.uk' ) ) {
+if ( false !== strpos( home_url(), 'freegunads.co.uk' ) && file_exists( SDF_GSC_FILE ) ) {
 	add_filter(
 		'cron_schedules',
 		function ( $s ) {
